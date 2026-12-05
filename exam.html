@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PM - Exam Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            font-family: 'Noto Sans Bengali', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+
+        .exam-header-card {
+            background: linear-gradient(135deg, #1e1b4b, #312e81);
+            color: white;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 10px 25px -5px rgba(49, 46, 129, 0.15);
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+            backdrop-filter: blur(10px);
+        }
+
+        .timer-badge {
+            font-size: 1.25rem;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 12px !important;
+            letter-spacing: 1px;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        @media (min-width: 576px) {
+            .timer-badge {
+                font-size: 1.35rem;
+            }
+        }
+
+        .timer-danger {
+            background-color: #ef4444 !important;
+            border-color: #f87171 !important;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
+            animation: timerGlow 1s infinite alternate;
+        }
+
+        @keyframes timerGlow {
+            0% { transform: scale(1); box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+            100% { transform: scale(1.03); box-shadow: 0 0 20px rgba(239, 68, 68, 0.7); }
+        }
+
+        @keyframes liveDotBlink {
+            0% { opacity: 0.3; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1.1); }
+        }
+
+        .live-badge-dot {
+            animation: liveDotBlink 0.9s infinite alternate ease-in-out;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .student-avatar {
+            width: 40px;
+            height: 40px;
+            background-color: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .section-header-btn {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+            font-weight: 700;
+            padding: 16px 20px;
+            border-radius: 16px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.04);
+            transition: all 0.2s ease;
+        }
+
+        .section-header-btn:not(.collapsed) {
+            background-color: #ffffff;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            border-bottom: 3px solid #4f46e5;
+        }
+
+        .collapse-body {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-top: none;
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.01);
+        }
+
+        @media (min-width: 576px) {
+            .collapse-body { padding: 28px; }
+        }
+
+        .q-card {
+            border-bottom: 1px dashed #e2e8f0;
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+        }
+
+        .q-card:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+            margin-bottom: 0;
+        }
+
+        .mcq-option {
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 6px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.98rem;
+            background-color: #fff;
+        }
+
+        .mcq-option:hover {
+            background-color: #f1f5f9;
+            border-color: #6366f1;
+            transform: translateY(-1px);
+        }
+
+        .mcq-radio:checked + .mcq-option {
+            background-color: #eef2ff;
+            border-color: #4f46e5;
+            color: #4f46e5;
+            font-weight: 600;
+            box-shadow: 0 0 0 1px #4f46e5;
+        }
+
+        .mcq-radio:disabled + .mcq-option {
+            cursor: not-allowed;
+            opacity: 0.96;
+            transform: none;
+        }
+
+        .opt-correct {
+            background-color: #d1fae5 !important;
+            border-color: #10b981 !important;
+            color: #065f46 !important;
+            font-weight: 600;
+        }
+
+        .opt-wrong {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #991b1b !important;
+            font-weight: 600;
+        }
+
+        .start-panel-card {
+            max-width: 550px;
+            margin: 20px auto;
+            background: #ffffff;
+            border-radius: 24px;
+            border: none;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.08);
+        }
+
+        /* পরীক্ষা চলাকালীন মোবাইলের জন্য কমপ্যাক্ট ফিক্সড বটম প্যানেল */
+        @media (max-width: 991.98px) {
+            .exam-active-sidebar .sticky-top {
+                position: fixed !important;
+                bottom: 0;
+                top: auto !important;
+                left: 0;
+                width: 100%;
+                z-index: 1030;
+                border-radius: 16px 16px 0 0 !important;
+                box-shadow: 0 -8px 20px rgba(0,0,0,0.1) !important;
+                padding: 10px 14px !important;
+            }
+            .exam-active-sidebar .sticky-top hr,
+            .exam-active-sidebar .sticky-top p,
+            .exam-active-sidebar .sticky-top .progress-title {
+                display: none !important;
+            }
+            .exam-active-sidebar .sticky-top .mb-3 {
+                margin-bottom: 8px !important;
+            }
+            .exam-active-sidebar .sticky-top #submitExamBtn {
+                padding-top: 8px !important;
+                padding-bottom: 8px !important;
+                font-size: 0.95rem !important;
+            }
+            body.exam-running {
+                padding-bottom: 105px !important;
+            }
+        }
+
+        .server-ans-box {
+            background-color: #f0fdf4;
+            border-left: 4px solid #16a34a;
+            color: #166534;
+            font-size: 0.95rem;
+            border-radius: 4px 8px 8px 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="exam-header-card p-3 mb-4">
+        <div class="container-fluid px-1 px-sm-4 d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 gap-sm-3 text-start">
+                <div class="student-avatar text-white d-none d-md-flex" title="পরীক্ষার্থী">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center flex-wrap gap-1.5 mb-1">
+                        <span class="badge bg-success bg-opacity-25 text-white border border-success border-opacity-50 px-2 py-1 d-inline-flex align-items-center gap-1" style="font-size: 0.7rem; background-color: rgba(16, 185, 129, 0.25) !important;">
+                            <span class="text-danger live-badge-dot">●</span> Live Exam
+                        </span>
+                    </div>
+                    <h3 class="fw-bold mb-0 text-white" id="examTitle" style="font-size: 1.15rem;">পরীক্ষার বিষয়</h3>
+                    <p class="text-white-50 mb-0 d-none d-sm-block" id="examInfo" style="font-size: 0.85rem;"><i class="bi bi-info-circle"></i> প্রশ্নপত্র লোড হচ্ছে...</p>
+                </div>
+            </div>
+
+            <div id="headerTimerArea" class="text-end" style="display: none; min-width: 100px;">
+                <div class="text-white-50 mb-0.5 fw-semibold d-none d-sm-block" style="font-size: 0.8rem;"><i class="bi bi-clock-history"></i> অবশিষ্ট সময়</div>
+                <span class="badge timer-badge px-3 py-2 fw-bold text-white" id="examTimer">60:00</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="container pb-5">
+        <div id="examLoader" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+            <p class="mt-3 text-muted fw-semibold">সার্ভার থেকে প্রশ্নপত্র তৈরি হচ্ছে...</p>
+        </div>
+
+        <div id="startExamPanel" class="card start-panel-card p-4 text-center" style="display: none;">
+            <div class="mb-3 text-primary"><i class="bi bi-rocket-takeoff fs-1 text-primary"></i></div>
+            <h4 class="fw-bold text-dark mb-2" id="startPanelTitle">পরীক্ষার বিষয়</h4>
+            <p class="text-muted small mb-4">পরীক্ষা শুরু করার পূর্বে নিচের তথ্যগুলো ভালো করে দেখে নাও। বাটন প্রেস করার সাথে সাথে সময় গণনা শুরু হবে।</p>
+
+            <div class="row g-3 text-start mb-4">
+                <div class="col-6">
+                    <div class="p-3 bg-light rounded-3 border-0 shadow-sm text-center">
+                        <div class="text-secondary small mb-1"><i class="bi bi-list-check text-primary"></i> মোট MCQ</div>
+                        <div class="fs-5 fw-bold text-dark" id="infoMcqCount">০টি</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 bg-light rounded-3 border-0 shadow-sm text-center">
+                        <div class="text-secondary small mb-1"><i class="bi bi-pencil-square text-success"></i> মোট লিখিত প্রশ্ন</div>
+                        <div class="fs-5 fw-bold text-dark" id="infoWrittenCount">০টি</div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="p-3 bg-light rounded-3 border-0 shadow-sm text-center">
+                        <div class="text-secondary small mb-1"><i class="bi bi-clock text-danger"></i> মোট সময়</div>
+                        <div class="fs-4 fw-bold text-danger" id="infoExamDuration">৩০ মিনিট</div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" onclick="startExamNow()" class="btn btn-primary btn-lg w-100 fw-bold py-3 rounded-3 shadow">
+                <i class="bi bi-play-circle-fill me-2"></i> পরীক্ষা শুরু করুন (Start Exam)
+            </button>
+        </div>
+
+        <form id="examForm" style="display: none;" onsubmit="submitExam(event)">
+            <div id="examLayoutRow" class="row g-4">
+                <div id="questionsColumn" class="col-lg-8">
+                    <div id="submittedScoreBanner" class="alert alert-success border-0 shadow-sm rounded-4 p-3 mb-4 fw-bold fs-6 text-center" style="display: none;"></div>
+
+                    <div class="mb-4">
+                        <button class="section-header-btn" type="button" data-bs-toggle="collapse" data-bs-target="#writtenCollapse" aria-expanded="true">
+                            <span class="fs-6 fs-sm-5 text-dark fw-bold"><i class="bi bi-pencil-square text-success me-2"></i> অংশ ১: লিখিত প্রশ্ন (Written Part)</span>
+                            <i class="bi bi-chevron-down fs-5"></i>
+                        </button>
+                        <div class="collapse show" id="writtenCollapse">
+                            <div class="collapse-body" id="writtenContainer"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <button class="section-header-btn collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#mcqCollapse" aria-expanded="false">
+                            <span class="fs-6 fs-sm-5 text-dark fw-bold"><i class="bi bi-list-check text-primary me-2"></i> অংশ ২: বহুনির্বাচনী প্রশ্ন (MCQ Part)</span>
+                            <i class="bi bi-chevron-down fs-5"></i>
+                        </button>
+                        <div class="collapse" id="mcqCollapse">
+                            <div class="collapse-body" id="mcqContainer"></div>
+                        </div>
+                    </div>
+
+                    <!-- Submit হওয়ার পর পেজের একেবারে নিচে শুধু এই বাটনটি দেখাবে -->
+                    <div id="bottomResetSection" class="text-center mt-4 pt-2" style="display: none;">
+                        <button type="button" onclick="resetExamSession()" class="btn btn-primary btn-lg px-5 py-3 fw-bold rounded-3 shadow-sm">
+                            <i class="bi bi-arrow-clockwise me-2"></i> নতুন করে শুরু করুন
+                        </button>
+                    </div>
+                </div>
+
+                <div id="sidebarPanel" class="col-lg-4 exam-active-sidebar">
+                    <div class="card p-3 border-0 sticky-top shadow-sm" style="top: 100px; z-index: 10; background: #ffffff; border-radius: 16px;">
+                        <h5 class="fw-bold mb-3 text-dark d-flex align-items-center progress-title"><i class="bi bi-shield-check text-success me-2"></i> পরীক্ষার প্রগতি</h5>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>MCQ উত্তর দেওয়া হয়েছে:</span>
+                                <span id="answeredCount" class="fw-bold text-primary">০</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div id="examProgressBar" class="progress-bar bg-primary" role="progressbar" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <p class="text-secondary small bg-light p-3 rounded-3"><i class="bi bi-info-circle-fill text-warning"></i> লিখিত প্রশ্নের সঠিক উত্তর দেখতে প্রতিটি প্রশ্নের নিচের "উত্তর দেখুন" বাটনে ক্লিক করুন।</p>
+                        <hr class="text-muted">
+
+                        <button type="submit" id="submitExamBtn" class="btn btn-lg w-100 fw-bold py-2.5 rounded-3 shadow-sm text-white" style="background-color: #4f46e5;">
+                            সাবমিট করুন
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxTXhfGSa8Eanzxp9ltJNj8v7iEWeOy1R_n7ABN_awl7Tf_0D54OY8vjVZRThMjc0C9/exec";
+
+        let examDurationSeconds = 60 * 60;
+        let timerInterval = null;
+        let globalQuestionsData = [];
+        let totalMcqQuestions = 0;
+        let examStorageKey = "pm_exam_state_default";
+
+        window.addEventListener('DOMContentLoaded', () => {
+            getExamQuestions();
+        });
+
+        function buildStorageKey(examId, subjectName, durationSec) {
+            if (examId && String(examId).trim() !== "") {
+                return `pm_exam_id_${String(examId).trim().replace(/\s+/g, "_")}`;
+            }
+            const safeSubject = (subjectName || "default").trim().replace(/\s+/g, "_");
+            return `pm_exam_${safeSubject}_${durationSec}`;
+        }
+
+        function getSavedState() {
+            try {
+                const raw = localStorage.getItem(examStorageKey);
+                return raw ? JSON.parse(raw) : {
+                    started: false,
+                    endTime: null,
+                    answers: {},
+                    submitted: false,
+                    score: null
+                };
+            } catch (e) {
+                return {
+                    started: false,
+                    endTime: null,
+                    answers: {},
+                    submitted: false,
+                    score: null
+                };
+            }
+        }
+
+        function saveState(partialState) {
+            const current = getSavedState();
+            const updated = { ...current, ...partialState };
+            localStorage.setItem(examStorageKey, JSON.stringify(updated));
+            return updated;
+        }
+
+        function renderQuestionsUI(questions) {
+            const mcqContainer = document.getElementById('mcqContainer');
+            const writtenContainer = document.getElementById('writtenContainer');
+            mcqContainer.innerHTML = "";
+            writtenContainer.innerHTML = "";
+
+            let mcqCount = 0;
+            let writtenCount = 0;
+
+            questions.forEach((q, index) => {
+                const qType = (q.qType || '').trim().toLowerCase();
+                const imgHTML = q.qImg
+                    ? `<div class="my-3"><img src="${q.qImg}" class="img-fluid rounded border shadow-sm" style="max-height:220px;" alt="Question Image"></div>`
+                    : "";
+
+                if (qType === 'written') {
+                    writtenCount++;
+                    const serverAnswer = q.correctOp ? q.correctOp : "এই প্রশ্নের কোনো উত্তর সার্ভারে যুক্ত করা হয়নি।";
+
+                    writtenContainer.innerHTML += `
+                        <div class="q-card">
+                            <h6 class="fw-bold mb-2 text-dark lh-base">${writtenCount}. ${q.question}</h6>
+                            ${imgHTML}
+                            <div class="mt-2">
+                                <button class="btn btn-sm btn-outline-secondary fw-semibold rounded-2 mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#writtenAnsCollapse_${index}">
+                                    <i class="bi bi-eye"></i> উত্তর দেখুন
+                                </button>
+                                <div class="collapse" id="writtenAnsCollapse_${index}">
+                                    <div class="p-3 server-ans-box shadow-sm fw-medium">
+                                        <strong>সঠিক উত্তর:</strong> <span class="d-block mt-1">${serverAnswer}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    mcqCount++;
+                    mcqContainer.innerHTML += `
+                        <div class="q-card">
+                            <h6 class="fw-bold mb-2 text-dark lh-base">${mcqCount}. ${q.question}</h6>
+                            ${imgHTML}
+                            <div class="row g-2 mt-2">
+                                <div class="col-md-6"><label class="w-100"><input type="radio" name="mcq_${index}" value="A" onchange="handleAnswerChange(${index}, 'A')" class="d-none mcq-radio"><div class="mcq-option"><strong>A.</strong><span>${q.opA}</span></div></label></div>
+                                <div class="col-md-6"><label class="w-100"><input type="radio" name="mcq_${index}" value="B" onchange="handleAnswerChange(${index}, 'B')" class="d-none mcq-radio"><div class="mcq-option"><strong>B.</strong><span>${q.opB}</span></div></label></div>
+                                <div class="col-md-6"><label class="w-100"><input type="radio" name="mcq_${index}" value="C" onchange="handleAnswerChange(${index}, 'C')" class="d-none mcq-radio"><div class="mcq-option"><strong>C.</strong><span>${q.opC}</span></div></label></div>
+                                <div class="col-md-6"><label class="w-100"><input type="radio" name="mcq_${index}" value="D" onchange="handleAnswerChange(${index}, 'D')" class="d-none mcq-radio"><div class="mcq-option"><strong>D.</strong><span>${q.opD}</span></div></label></div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            totalMcqQuestions = mcqCount;
+            document.getElementById('infoMcqCount').innerText = `${mcqCount}টি`;
+            document.getElementById('infoWrittenCount').innerText = `${writtenCount}টি`;
+            document.getElementById('infoExamDuration').innerText = `${Math.floor(examDurationSeconds / 60)} মিনিট`;
+            document.getElementById('examInfo').innerHTML = `<i class="bi bi-info-circle"></i> মোট প্রশ্ন: ${mcqCount}টি (MCQ) + ${writtenCount}টি (Written)`;
+
+            const initialMin = Math.floor(examDurationSeconds / 60);
+            document.getElementById('examTimer').innerText = `${initialMin < 10 ? '0' : ''}${initialMin}:00`;
+
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        function getExamQuestions() {
+            fetch(`${SCRIPT_URL}?action=getExamQuestions`)
+                .then(res => {
+                    if (!res.ok) throw new Error("Network error");
+                    return res.json();
+                })
+                .then(data => {
+                    if (data.result === "success" && Array.isArray(data.questions) && data.questions.length > 0) {
+                        if (data.subjectName) {
+                            document.getElementById('examTitle').innerText = data.subjectName;
+                            document.getElementById('startPanelTitle').innerText = "বিষয়ঃ " + data.subjectName;
+                        }
+
+                        if (data.duration) {
+                            examDurationSeconds = Math.max(1, parseInt(data.duration, 10)) * 60;
+                        }
+
+                        examStorageKey = buildStorageKey(data.examId, data.subjectName, examDurationSeconds);
+                        globalQuestionsData = data.questions;
+
+                        renderQuestionsUI(globalQuestionsData);
+
+                        document.getElementById('examLoader').style.display = 'none';
+                        restoreExamSession();
+                    } else {
+                        document.getElementById('examLoader').style.display = 'none';
+                        Swal.fire('দুঃখিত', 'কোনো প্রশ্ন পাওয়া যায়নি!', 'warning');
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('examLoader').style.display = 'none';
+                    Swal.fire('ত্রুটি', 'সার্ভার থেকে প্রশ্ন লোড করা যায়নি।', 'error');
+                });
+        }
+
+        function handleAnswerChange(questionIndex, selectedValue) {
+            const state = getSavedState();
+            if (state.submitted) return;
+
+            const updatedAnswers = { ...state.answers, [questionIndex]: selectedValue };
+            saveState({ answers: updatedAnswers });
+            updateProgress();
+        }
+
+        function restoreSavedAnswers(answersObj) {
+            if (!answersObj) return;
+            Object.entries(answersObj).forEach(([qIndex, val]) => {
+                const input = document.querySelector(`input[name="mcq_${qIndex}"][value="${val}"]`);
+                if (input) {
+                    input.checked = true;
+                }
+            });
+            updateProgress();
+        }
+
+        function updateProgress() {
+            let answered = 0;
+            globalQuestionsData.forEach((q, index) => {
+                const qType = (q.qType || '').trim().toLowerCase();
+                if (qType !== 'written') {
+                    if (document.querySelector(`input[name="mcq_${index}"]:checked`)) {
+                        answered++;
+                    }
+                }
+            });
+
+            document.getElementById('answeredCount').innerText = `${answered} / ${totalMcqQuestions}`;
+            const percentage = totalMcqQuestions > 0 ? (answered / totalMcqQuestions) * 100 : 0;
+            document.getElementById('examProgressBar').style.width = `${percentage}%`;
+        }
+
+        function startExamNow() {
+            const endTime = Date.now() + examDurationSeconds * 1000;
+            saveState({
+                started: true,
+                endTime: endTime,
+                submitted: false,
+                score: null
+            });
+
+            document.body.classList.add('exam-running');
+            document.getElementById('startExamPanel').style.display = 'none';
+            document.getElementById('examForm').style.display = 'block';
+            document.getElementById('sidebarPanel').style.display = 'block';
+            document.getElementById('questionsColumn').className = 'col-lg-8';
+            document.getElementById('headerTimerArea').style.display = 'block';
+            document.getElementById('bottomResetSection').style.display = 'none';
+            startTimerFromEndTime(endTime);
+        }
+
+        function startTimerFromEndTime(endTime) {
+            if (timerInterval) clearInterval(timerInterval);
+            const timerDisplay = document.getElementById('examTimer');
+
+            const tick = () => {
+                const remainingMs = endTime - Date.now();
+                const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
+
+                const minutes = Math.floor(remainingSec / 60);
+                const seconds = remainingSec % 60;
+                timerDisplay.innerText = `${minutes < 10 ? '0' : ''}${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+
+                if (remainingSec <= 300 && remainingSec > 0) {
+                    timerDisplay.classList.add('timer-danger');
+                } else {
+                    timerDisplay.classList.remove('timer-danger');
+                }
+
+                if (remainingSec <= 0) {
+                    clearInterval(timerInterval);
+                    finalizeExamSubmission(true);
+                }
+            };
+
+            tick();
+            timerInterval = setInterval(tick, 1000);
+        }
+
+        function restoreExamSession() {
+            const state = getSavedState();
+            restoreSavedAnswers(state.answers);
+
+            if (state.submitted) {
+                document.body.classList.remove('exam-running');
+                document.getElementById('startExamPanel').style.display = 'none';
+                document.getElementById('examForm').style.display = 'block';
+                document.getElementById('headerTimerArea').style.display = 'block';
+                document.getElementById('examTimer').innerText = "00:00";
+                applyResultView(false);
+                return;
+            }
+
+            if (state.started && state.endTime) {
+                document.body.classList.add('exam-running');
+                document.getElementById('startExamPanel').style.display = 'none';
+                document.getElementById('examForm').style.display = 'block';
+                document.getElementById('sidebarPanel').style.display = 'block';
+                document.getElementById('questionsColumn').className = 'col-lg-8';
+                document.getElementById('headerTimerArea').style.display = 'block';
+
+                if (Date.now() >= state.endTime) {
+                    document.getElementById('examTimer').innerText = "00:00";
+                    finalizeExamSubmission(true);
+                } else {
+                    startTimerFromEndTime(state.endTime);
+                }
+            } else {
+                document.body.classList.remove('exam-running');
+                document.getElementById('startExamPanel').style.display = 'block';
+            }
+        }
+
+        function submitExam(e) {
+            e.preventDefault();
+            const state = getSavedState();
+            if (state.submitted) return;
+
+            Swal.fire({
+                title: 'তুমি কি নিশ্চিত?',
+                text: "উত্তরপত্র ফাইনাল সাবমিট করতে চাচ্ছ? সাবমিটের পর উত্তর পরিবর্তন করা যাবে না।",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#4f46e5',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'হ্যাঁ, সাবমিট করি',
+                cancelButtonText: 'না, চেক করি'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    finalizeExamSubmission(false);
+                }
+            });
+        }
+
+        function finalizeExamSubmission(isAutoSubmit) {
+            if (timerInterval) clearInterval(timerInterval);
+
+            const currentState = getSavedState();
+            if (currentState.submitted) return;
+
+            const resultData = calculateScoreAndLock();
+            saveState({
+                submitted: true,
+                score: resultData
+            });
+
+            applyResultView(true, isAutoSubmit, resultData);
+        }
+
+        function calculateScoreAndLock() {
+            let totalMCQ = 0;
+            let correctMCQ = 0;
+
+            globalQuestionsData.forEach((q, index) => {
+                const qType = (q.qType || '').trim().toLowerCase();
+                if (qType !== 'written') {
+                    totalMCQ++;
+
+                    const selectedOpt = document.querySelector(`input[name="mcq_${index}"]:checked`);
+                    const studentAns = selectedOpt ? selectedOpt.value : null;
+                    const correctAns = (q.correctOp || '').toString().trim().toUpperCase();
+
+                    const radios = document.querySelectorAll(`input[name="mcq_${index}"]`);
+                    radios.forEach(r => {
+                        r.disabled = true;
+                        const optionWrapper = r.nextElementSibling;
+                        const currentVal = r.value;
+
+                        optionWrapper.classList.remove('opt-correct', 'opt-wrong');
+                        optionWrapper.querySelectorAll('.result-icon').forEach(el => el.remove());
+
+                        if (currentVal === correctAns) {
+                            optionWrapper.classList.add('opt-correct');
+                            optionWrapper.innerHTML += ` <i class="bi bi-check-circle-fill text-success ms-auto result-icon"></i>`;
+                        }
+
+                        if (studentAns && studentAns === currentVal && studentAns !== correctAns) {
+                            optionWrapper.classList.add('opt-wrong');
+                            optionWrapper.innerHTML += ` <i class="bi bi-x-circle-fill text-danger ms-auto result-icon"></i>`;
+                        }
+                    });
+
+                    if (studentAns && studentAns === correctAns) {
+                        correctMCQ++;
+                    }
+                }
+            });
+
+            return { correctMCQ, totalMCQ };
+        }
+
+        function applyResultView(showPopup, isAutoSubmit = false, scoreData = null) {
+            const state = getSavedState();
+            const resultData = scoreData || state.score || calculateScoreAndLock();
+
+            document.body.classList.remove('exam-running');
+            document.querySelectorAll('.mcq-radio').forEach(r => r.disabled = true);
+
+            // Submit হওয়ার পর fixed/sidebar panel লুকিয়ে ফেলা এবং প্রশ্ন কলাম ফুল-উইডথ করা
+            const sidebarPanel = document.getElementById('sidebarPanel');
+            if (sidebarPanel) {
+                sidebarPanel.style.display = 'none';
+            }
+
+            const questionsColumn = document.getElementById('questionsColumn');
+            if (questionsColumn) {
+                questionsColumn.className = 'col-12';
+            }
+
+            // স্কোর ব্যানার দেখানো
+            const scoreBanner = document.getElementById('submittedScoreBanner');
+            if (scoreBanner) {
+                scoreBanner.style.display = 'block';
+                scoreBanner.innerHTML = `🎯 তোমার MCQ স্কোর: ${resultData.correctMCQ} / ${resultData.totalMCQ}`;
+            }
+
+            // পেজের একেবারে নিচে শুধু "নতুন করে শুরু করুন" বাটন দেখানো
+            const bottomResetSection = document.getElementById('bottomResetSection');
+            if (bottomResetSection) {
+                bottomResetSection.style.display = 'block';
+            }
+
+            const mcqCollapseEl = document.getElementById('mcqCollapse');
+            if (mcqCollapseEl) {
+                const bsCollapse = bootstrap.Collapse.getOrCreateInstance(mcqCollapseEl, { toggle: false });
+                bsCollapse.show();
+            }
+
+            if (showPopup) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                Swal.fire({
+                    title: isAutoSubmit ? 'সময় শেষ! অটো সাবমিট হয়েছে' : 'পরীক্ষা সম্পন্ন হয়েছে!',
+                    html: `
+                        <div class="text-start p-2">
+                            <div class="alert alert-success text-center fw-bold fs-5 mb-3">
+                                🎯 তোমার MCQ স্কোর: ${resultData.correctMCQ} / ${resultData.totalMCQ}
+                            </div>
+                            <p class="mb-0 text-center text-secondary small"><i class="bi bi-info-circle"></i> নিচে স্ক্রল করে হাইলাইট করা সঠিক ও ভুল উত্তরগুলো মিলিয়ে নাও।</p>
+                        </div>
+                    `,
+                    icon: isAutoSubmit ? 'info' : 'success',
+                    confirmButtonColor: '#4f46e5',
+                    confirmButtonText: 'ঠিক আছে'
+                });
+            }
+        }
+
+        function resetExamSession() {
+            Swal.fire({
+                title: 'নতুন করে শুরু করবে?',
+                text: "বর্তমান পরীক্ষার উত্তর ও ফলাফল মুছে যাবে এবং নতুন করে পরীক্ষা শুরু করতে পারবে।",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#4f46e5',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'হ্যাঁ, রিসেট করি',
+                cancelButtonText: 'বাতিল'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    if (timerInterval) clearInterval(timerInterval);
+                    localStorage.removeItem(examStorageKey);
+
+                    document.body.classList.remove('exam-running');
+                    document.getElementById('submittedScoreBanner').style.display = 'none';
+                    document.getElementById('bottomResetSection').style.display = 'none';
+                    document.getElementById('headerTimerArea').style.display = 'none';
+                    document.getElementById('examForm').style.display = 'none';
+                    document.getElementById('sidebarPanel').style.display = 'block';
+                    document.getElementById('questionsColumn').className = 'col-lg-8';
+
+                    const timerDisplay = document.getElementById('examTimer');
+                    timerDisplay.classList.remove('timer-danger');
+                    const initialMin = Math.floor(examDurationSeconds / 60);
+                    timerDisplay.innerText = `${initialMin < 10 ? '0' : ''}${initialMin}:00`;
+
+                    renderQuestionsUI(globalQuestionsData);
+                    updateProgress();
+
+                    document.getElementById('startExamPanel').style.display = 'block';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            });
+        }
+    </script>
+</body>
+</html>

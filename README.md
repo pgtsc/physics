@@ -1,2 +1,2 @@
 # physics
-To Share Knowledge of Physics
+Shareing Physics Knowledge
